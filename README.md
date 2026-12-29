@@ -8,7 +8,7 @@ An Android app for listening to talks, lectures and podcasts offline. Open a vid
 
 ![Home, Browse, Library, Playlist, Player and Settings screens](docs/ui/overview.png)
 
-> **Status: early development.** The code builds and its unit tests pass, but it has not been through real-device testing yet. There is no APK release yet — build it from source for now.
+> **Status: early pre-release.** Streaming has been tried on one phone; most of the rest has only been through unit tests. Expect rough edges. APKs are on the [Releases](https://github.com/aungzawpyae/narhtaung/releases) page.
 
 ## Features
 

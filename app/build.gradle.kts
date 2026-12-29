@@ -18,9 +18,24 @@ android {
         versionName = "0.4.0"
     }
 
+    // The release key lives outside the repo. Its location and password come from the user-level
+    // ~/.gradle/gradle.properties; without them the release build is simply left unsigned.
+    val releaseStoreFile = providers.gradleProperty("NARHTAUNG_STORE_FILE").orNull
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = providers.gradleProperty("NARHTAUNG_STORE_PASSWORD").get()
+                keyAlias = providers.gradleProperty("NARHTAUNG_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("NARHTAUNG_STORE_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
