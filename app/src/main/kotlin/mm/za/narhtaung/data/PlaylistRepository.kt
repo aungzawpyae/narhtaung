@@ -23,7 +23,7 @@ class PlaylistRepository(
 
     fun observeTracks(playlistId: Long): Flow<List<Track>> = when (playlistId) {
         Playlist.ALL_DOWNLOADS_ID -> trackDao.observeReady()
-        Playlist.FAVOURITES_ID -> trackDao.observeReady().map { it.favourites() }
+        Playlist.FAVOURITES_ID -> trackDao.observeLibrary().map { it.favourites() }
         else -> playlistDao.observeTracks(playlistId)
     }
 

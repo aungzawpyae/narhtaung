@@ -51,6 +51,12 @@ class PlayQueueTest {
     }
 
     @Test
+    fun `keeps tracks that are streamed instead of downloaded`() {
+        val mixed = listOf(track("a"), track("b", TrackStatus.STREAM), track("c", TrackStatus.FAILED))
+        assertEquals(listOf("a", "b"), buildQueue(mixed).tracks.map { it.id })
+    }
+
+    @Test
     fun `shuffle keeps every track once and puts the tapped one first`() {
         val queue = buildQueue(tracks, startTrackId = "d", isShuffled = true, random = Random(7))
         assertEquals(0, queue.startIndex)

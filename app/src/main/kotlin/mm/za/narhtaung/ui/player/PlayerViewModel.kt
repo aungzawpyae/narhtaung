@@ -30,7 +30,8 @@ class PlayerViewModel(
 ) : ViewModel() {
     val uiState: StateFlow<PlayerUiState> = combine(
         playbackController.state,
-        trackRepository.readyTracks,
+        // Every track, so that one that starts downloading mid-play does not vanish from the player.
+        trackRepository.allTracks,
         playbackController.queueTitle,
         playbackController.sleepTimerEndsAt,
     ) { playback, tracks, queueTitle, sleepTimerEndsAt ->

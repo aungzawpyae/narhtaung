@@ -115,8 +115,8 @@ fun LibraryScreen(onOpenPlaylist: (Long) -> Unit) {
             Text(
                 stringResource(
                     R.string.library_summary,
-                    trackCountText(state.tracks.size),
-                    sizeText(state.totalBytes),
+                    trackCountText(state.downloadedCount),
+                    sizeText(state.downloadedBytes),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -135,11 +135,12 @@ fun LibraryScreen(onOpenPlaylist: (Long) -> Unit) {
                 state = state,
                 onPlay = { viewModel.play(it.id, allDownloadsTitle) },
                 onAddToPlaylist = { trackToAdd = it },
+                onDownload = { viewModel.download(it.id) },
                 onDelete = { viewModel.deleteTrack(it.id) },
             )
             LibraryTab.DOWNLOADING -> downloadRows(
                 downloads = state.downloading,
-                onRetry = { viewModel.retryDownload(it.id) },
+                onRetry = { viewModel.download(it.id) },
                 onCancel = { viewModel.deleteTrack(it.id) },
             )
         }
@@ -207,7 +208,7 @@ private fun LazyListScope.playlistRows(
     item {
         MediaRow(
             title = stringResource(R.string.playlist_all_downloads),
-            subtitle = stringResource(R.string.playlist_auto_summary, trackCountText(state.tracks.size)),
+            subtitle = stringResource(R.string.playlist_auto_summary, trackCountText(state.downloadedCount)),
             onClick = { onOpenPlaylist(Playlist.ALL_DOWNLOADS_ID) },
             leading = { IconTile(R.drawable.ic_download, isAccent = true, modifier = Modifier.size(60.dp)) },
         )
@@ -307,6 +308,7 @@ private fun LazyListScope.trackRows(
     state: LibraryUiState,
     onPlay: (Track) -> Unit,
     onAddToPlaylist: (Track) -> Unit,
+    onDownload: (Track) -> Unit,
     onDelete: (Track) -> Unit,
 ) {
     if (state.tracks.isEmpty()) {
@@ -321,10 +323,23 @@ private fun LazyListScope.trackRows(
             leading = { TrackArtwork(track, Modifier.size(44.dp)) },
             trailing = {
                 OverflowMenu(
-                    listOf(
-                        MenuAction(stringResource(R.string.track_add_to_playlist)) { onAddToPlaylist(track) },
-                        MenuAction(stringResource(R.string.track_delete_download)) { onDelete(track) },
-                    ),
+                    buildList {
+                        if (!track.isDownloaded) {
+                            add(MenuAction(stringResource(R.string.track_download)) { onDownload(track) })
+                        }
+                        add(MenuAction(stringResource(R.string.track_add_to_playlist)) { onAddToPlaylist(track) })
+                        add(
+                            MenuAction(
+                                stringResource(
+                                    if (track.isDownloaded) {
+                                        R.string.track_delete_download
+                                    } else {
+                                        R.string.track_remove_from_library
+                                    },
+                                ),
+                            ) { onDelete(track) },
+                        )
+                    },
                 )
             },
         )

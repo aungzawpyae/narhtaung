@@ -30,12 +30,12 @@
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
     <string name="home_continue_listening">Continue listening</string>
-    <string name="home_filter_favourites">Favourites</string>
-    <string name="home_filter_most_played">Most played</string>
-    <string name="home_filter_recent">Recent</string>
-    <string name="home_empty_library">Nothing downloaded yet. Open Browse, find a video, and tap Download audio.</string>
-    <string name="home_empty_favourites">No favourites yet. Tap the heart on a track to keep it here.</string>
-    <string name="home_empty_most_played">Tracks you listen to most will show up here.</string>
+    <string name="home_recently_added">Recently added</string>
+    <string name="home_your_playlists">Your playlists</string>
+    <string name="home_most_played">Most played</string>
+    <string name="home_empty_title">Nothing to listen to yet</string>
+    <string name="home_empty_text">Open Browse, find a video, then play it right away or download its audio for later.</string>
+    <string name="home_empty_action">Open Browse</string>
     <string name="favourite_add">Add to favourites</string>
     <string name="favourite_remove">Remove from favourites</string>
     <string name="settings_open">Settings</string>
@@ -63,6 +63,9 @@
     <string name="track_move_up">Move up</string>
     <string name="track_move_down">Move down</string>
     <string name="track_delete_download">Delete download</string>
+    <string name="track_download">Download</string>
+    <string name="track_remove_from_library">Remove from library</string>
+    <string name="track_not_downloaded">Not downloaded</string>
     <string name="add_to_playlist_empty">You have no playlists yet.</string>
 
     <!-- Library -->
@@ -101,7 +104,8 @@
     <string name="browse_video_details">%1$s · %2$s · about %3$s</string>
     <string name="browse_video_details_no_size">%1$s · %2$s</string>
     <string name="browse_download_audio">Download audio</string>
-    <string name="browse_in_library">Already in your library</string>
+    <string name="browse_play_now">Play now</string>
+    <string name="browse_in_library">Downloaded</string>
 
     <!-- Lookup and download errors -->
     <string name="error_network">Could not reach the site. Check your connection.</string>

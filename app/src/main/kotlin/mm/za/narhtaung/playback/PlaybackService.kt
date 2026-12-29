@@ -2,13 +2,20 @@ package mm.za.narhtaung.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
@@ -18,8 +25,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import mm.za.narhtaung.NarHtaungApp
 import mm.za.narhtaung.MainActivity
+import mm.za.narhtaung.extract.NewPipeDownloader
+import mm.za.narhtaung.extract.ResolveException
+import java.io.IOException
 
 /** Background audio: owns the player, the media notification, and saving where each track stopped. */
 @OptIn(UnstableApi::class) // wake mode and discontinuity details are not in media3's stable surface yet
@@ -32,6 +43,9 @@ class PlaybackService : MediaSessionService() {
     /** The track already counted towards playCount during this play-through. */
     private var countedTrackId: String? = null
 
+    /** The streamed track whose link was already refreshed after an error, to avoid retrying forever. */
+    private var retriedTrackId: String? = null
+
     override fun onCreate() {
         super.onCreate()
         val settings = (application as NarHtaungApp).container.settings.value
@@ -41,7 +55,9 @@ class PlaybackService : MediaSessionService() {
                 /* handleAudioFocus = */ true,
             )
             .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            // Streamed tracks need the network kept awake too while the screen is off.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(dataSourceFactory()))
             .build()
         player.setPlaybackSpeed(settings.playbackSpeed)
         player.addListener(progressListener)
@@ -75,6 +91,27 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
+    /**
+     * Reads files as usual, and swaps a [StreamUri] placeholder for the track's current stream URL
+     * every time a connection is opened — stream links expire, so they cannot be fixed up front.
+     */
+    private fun dataSourceFactory(): DataSource.Factory {
+        val http = DefaultHttpDataSource.Factory().setUserAgent(NewPipeDownloader.USER_AGENT)
+        return ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { dataSpec ->
+            val trackId = StreamUri.trackIdOf(dataSpec.uri) ?: return@Factory dataSpec
+            val url = try {
+                // Runs on the player's loading thread, where blocking is expected.
+                runBlocking { trackRepository.streamUrl(trackId) }
+            } catch (e: ResolveException) {
+                throw IOException("Could not look up the stream", e)
+            }
+            dataSpec.withUri(Uri.parse(url))
+        }
+    }
+
+    private fun isStreaming(mediaItem: MediaItem?): Boolean =
+        mediaItem?.localConfiguration?.uri?.scheme == StreamUri.SCHEME
+
     private fun saveProgress() {
         val trackId = player.currentMediaItem?.mediaId ?: return
         val positionMs = player.currentPosition
@@ -93,7 +130,18 @@ class PlaybackService : MediaSessionService() {
             if (!isPlaying && player.playbackState != Player.STATE_ENDED) saveProgress()
         }
 
+        /** A stream link that expired mid-play fails with an I/O error: get a new one and carry on, once. */
+        override fun onPlayerError(error: PlaybackException) {
+            val current = player.currentMediaItem ?: return
+            val isIoError = error.errorCode in IO_ERROR_CODES
+            if (!isStreaming(current) || !isIoError || retriedTrackId == current.mediaId) return
+            retriedTrackId = current.mediaId
+            trackRepository.forgetStreamUrl(current.mediaId)
+            player.prepare()
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) retriedTrackId = null
             if (playbackState != Player.STATE_ENDED) return
             val trackId = player.currentMediaItem?.mediaId ?: return
             scope.launch { trackRepository.markFinished(trackId) }
@@ -143,5 +191,6 @@ class PlaybackService : MediaSessionService() {
     private companion object {
         const val SAVE_INTERVAL_MS = 5_000L
         const val RESUME_WINDOW_MS = 2_000L
+        val IO_ERROR_CODES = 2000..2999
     }
 }

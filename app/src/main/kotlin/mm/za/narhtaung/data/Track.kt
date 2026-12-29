@@ -3,7 +3,14 @@ package mm.za.narhtaung.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-enum class TrackStatus { QUEUED, DOWNLOADING, READY, FAILED }
+enum class TrackStatus {
+    /** In the library but not downloaded: it plays over the network. */
+    STREAM,
+    QUEUED,
+    DOWNLOADING,
+    READY,
+    FAILED,
+}
 
 @Entity(tableName = "tracks")
 data class Track(
@@ -38,6 +45,13 @@ data class Track(
         get() = positionMs.takeIf {
             !finished && it >= MIN_RESUME_MS && it < durationMs - END_MARGIN_MS
         }
+
+    /** Downloaded, or streamable. Tracks that are mid-download are not playable yet. */
+    val isPlayable: Boolean
+        get() = status == TrackStatus.STREAM || (status == TrackStatus.READY && fileName != null)
+
+    val isDownloaded: Boolean
+        get() = status == TrackStatus.READY
 
     val remainingMs: Long
         get() = (durationMs - positionMs).coerceAtLeast(0)

@@ -10,19 +10,27 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import mm.za.narhtaung.browse.VideoUrlDetector
 import mm.za.narhtaung.data.TrackRepository
+import mm.za.narhtaung.data.TrackStatus
 import mm.za.narhtaung.extract.ResolveError
 import mm.za.narhtaung.extract.ResolveException
 import mm.za.narhtaung.extract.ResolvedAudio
+import mm.za.narhtaung.playback.PlaybackController
+import mm.za.narhtaung.playback.buildQueue
 
 /** The "Video found" panel under the web page. */
 sealed interface VideoPanel {
     data object Hidden : VideoPanel
     data object LookingUp : VideoPanel
-    data class Found(val audio: ResolvedAudio, val isInLibrary: Boolean) : VideoPanel
+    data class Found(val audio: ResolvedAudio, val isDownloadStarted: Boolean) : VideoPanel
     data class Failed(val error: ResolveError) : VideoPanel
 }
 
-class BrowseViewModel(private val trackRepository: TrackRepository) : ViewModel() {
+class BrowseViewModel(
+    private val trackRepository: TrackRepository,
+    private val playbackController: PlaybackController,
+) : ViewModel() {
+    private val notDownloading = setOf(TrackStatus.STREAM, TrackStatus.FAILED)
+
     private val _panel = MutableStateFlow<VideoPanel>(VideoPanel.Hidden)
     val panel: StateFlow<VideoPanel> = _panel.asStateFlow()
 
@@ -45,7 +53,17 @@ class BrowseViewModel(private val trackRepository: TrackRepository) : ViewModel(
     fun download(audio: ResolvedAudio) {
         viewModelScope.launch {
             trackRepository.startDownload(audio)
-            if (currentVideoId == audio.id) _panel.value = VideoPanel.Found(audio, isInLibrary = true)
+            if (currentVideoId == audio.id) _panel.value = VideoPanel.Found(audio, isDownloadStarted = true)
+        }
+    }
+
+    /** Plays the video's audio over the network. It is kept in the library so it can be resumed later. */
+    fun playNow(audio: ResolvedAudio, sourceTitle: String) {
+        viewModelScope.launch {
+            val track = trackRepository.addForStreaming(audio)
+            // A track whose download has not finished yet is streamed for now.
+            val playable = if (track.isPlayable) track else track.copy(status = TrackStatus.STREAM)
+            playbackController.play(buildQueue(listOf(playable)), sourceTitle)
         }
     }
 
@@ -60,7 +78,8 @@ class BrowseViewModel(private val trackRepository: TrackRepository) : ViewModel(
         lookupJob = viewModelScope.launch {
             _panel.value = try {
                 val audio = trackRepository.resolve(VideoUrlDetector.watchUrl(videoId))
-                VideoPanel.Found(audio, isInLibrary = trackRepository.find(audio.id) != null)
+                val status = trackRepository.find(audio.id)?.status
+                VideoPanel.Found(audio, isDownloadStarted = status != null && status !in notDownloading)
             } catch (e: ResolveException) {
                 VideoPanel.Failed(e.error)
             }

@@ -1,14 +1,13 @@
 package mm.za.narhtaung.playback
 
 import mm.za.narhtaung.data.Track
-import mm.za.narhtaung.data.TrackStatus
 import kotlin.random.Random
 
 data class PlayQueue(val tracks: List<Track>, val startIndex: Int)
 
 /**
  * Builds the queue for "play this list". Shuffling reorders only the queue — the playlist keeps its
- * order — and keeps the tapped track first. Tracks that are not downloaded yet are left out.
+ * order — and keeps the tapped track first. Tracks that are still downloading are left out.
  */
 fun buildQueue(
     tracks: List<Track>,
@@ -16,7 +15,7 @@ fun buildQueue(
     isShuffled: Boolean = false,
     random: Random = Random,
 ): PlayQueue {
-    val playable = tracks.filter { it.status == TrackStatus.READY && it.fileName != null }
+    val playable = tracks.filter { it.isPlayable }
     if (!isShuffled) {
         return PlayQueue(playable, playable.indexOfFirst { it.id == startTrackId }.coerceAtLeast(0))
     }

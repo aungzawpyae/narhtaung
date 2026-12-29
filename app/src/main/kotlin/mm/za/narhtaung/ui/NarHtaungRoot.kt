@@ -103,6 +103,7 @@ fun NarHtaungRoot(sharedText: String? = null, onSharedTextHandled: () -> Unit = 
                 HomeScreen(
                     onOpenPlaylist = { navController.navigate(Routes.playlist(it)) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenBrowse = { navController.openTab(Tab.Browse) },
                 )
             }
             composable(Tab.Browse.route) {
@@ -132,19 +133,22 @@ fun NarHtaungRoot(sharedText: String? = null, onSharedTextHandled: () -> Unit = 
     if (sharedText != null) AddLinkDialog(onDismiss = onSharedTextHandled, sharedText = sharedText)
 }
 
+/** Switches tab the way a bottom bar should: one copy of each tab, each keeping its own state. */
+private fun NavHostController.openTab(tab: Tab) {
+    navigate(tab.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 @Composable
 private fun BottomNavigation(navController: NavHostController, currentRoute: String?) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
         Tab.entries.forEach { tab ->
             NavigationBarItem(
                 selected = currentRoute == tab.route,
-                onClick = {
-                    navController.navigate(tab.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                onClick = { navController.openTab(tab) },
                 icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                 label = { Text(stringResource(tab.label)) },
                 colors = NavigationBarItemDefaults.colors(

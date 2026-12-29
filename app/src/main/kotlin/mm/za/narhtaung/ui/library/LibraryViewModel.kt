@@ -26,7 +26,8 @@ data class LibraryUiState(
     val currentTrackId: String? = null,
 ) {
     val favouriteCount: Int get() = tracks.favourites().size
-    val totalBytes: Long get() = tracks.sumOf { it.sizeBytes }
+    val downloadedCount: Int get() = tracks.count { it.isDownloaded }
+    val downloadedBytes: Long get() = tracks.filter { it.isDownloaded }.sumOf { it.sizeBytes }
 }
 
 class LibraryViewModel(
@@ -39,7 +40,7 @@ class LibraryViewModel(
     val uiState: StateFlow<LibraryUiState> = combine(
         tab,
         playlistRepository.playlists,
-        trackRepository.readyTracks,
+        trackRepository.libraryTracks,
         trackRepository.downloadingTracks,
         playbackController.state,
     ) { tab, playlists, tracks, downloading, playback ->
@@ -74,8 +75,9 @@ class LibraryViewModel(
         viewModelScope.launch { playlistRepository.addTrack(playlistRepository.create(name), trackId) }
     }
 
-    fun retryDownload(trackId: String) {
-        viewModelScope.launch { trackRepository.retryDownload(trackId) }
+    /** Downloads a stream-only track, or retries a failed download. */
+    fun download(trackId: String) {
+        viewModelScope.launch { trackRepository.queueDownload(trackId) }
     }
 
     /** Also used to cancel a download: it stops the work and removes the partial file. */

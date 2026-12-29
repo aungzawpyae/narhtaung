@@ -11,6 +11,7 @@
 
 ### ပါမယ့်အရာ (v1)
 
+- Streaming — download မလုပ်ဘဲ **Play now** နဲ့ တိုက်ရိုက်ဖွင့် (screen ပိတ်ထားလည်း ရ)၊ library ထဲမှာ "Not downloaded" အနေနဲ့ ကျန်ပြီး နောက်မှ download လုပ်လို့ရ (2026-12-29 ထပ်ထည့်)
 - Browse — app ထဲက browser နဲ့ video site ကို ပုံမှန်အတိုင်း ဖွင့်၊ ရှာ၊ video page ရောက်ရင် **Download audio** ခလုတ် ပေါ်
 - Link ထည့်တာ — Library ရဲ့ `＋` ထဲ paste နဲ့၊ video app ရဲ့ Share menu ကနေ
 - Playlists — ကိုယ်တိုင်ဆောက်၊ track ထည့်/ဖြုတ်/အစီအစဉ်ပြောင်း၊ Play / Shuffle၊ queue
@@ -25,7 +26,6 @@
 
 ### မပါတဲ့အရာ (v1)
 
-- Streaming (download မလုပ်ဘဲ ဖွင့်တာ)
 - YouTube playlist တစ်ခုလုံးကို တစ်ချက်တည်းနဲ့ import လုပ်တာ
 - Device ကြား sync, cloud backup
 - Play Store release — Play policy က downloader ကို ခွင့်မပြုလို့ မတင်ဘူး။ Source နဲ့ APK ကို GitHub မှာ open source (GPL-3.0) အနေနဲ့ ထုတ်မယ်
@@ -291,6 +291,7 @@ Plan နဲ့ ကွဲနေတာ (2026-12-29):
 
 - M1 မှာ fake data မထည့်ဘူး — download pipeline အစစ်နဲ့ပဲ ဖြည့်တယ်။
 - Playlist အစီအစဉ်ပြောင်းတာ drag မဟုတ်သေးဘူး — track ရဲ့ `⋮` ▸ Move up / Move down။ Swipe နဲ့ ဖြုတ်တာလည်း `⋮` ▸ Remove။
+- Home က mockup ရဲ့ chip + list ပုံစံ မဟုတ်တော့ဘူး — quick-access tile တွေနဲ့ ဘေးတိုက်ဆွဲရတဲ့ shelf တွေ (Continue listening / Recently added / Your playlists / Most played)။ `docs/ui/1-home.png` နဲ့ `2-browse.png` ကို ပြင်ပြီး၊ `overview.png` က အဟောင်းပဲ ရှိသေးတယ်။
 - Font က system default — Space Grotesk / Inter မထည့်ရသေးဘူး (M8)။
 - Settings မှာ Account card က signed in / Sign out ပဲ — Check session၊ Import cookies file၊ SessionStore က M6။
 - Members-only video ကို Browse မှာ တွေ့ရင် "not supported yet" ပြတယ်။

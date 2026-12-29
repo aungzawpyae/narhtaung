@@ -12,7 +12,8 @@ An Android app for listening to talks, lectures and podcasts offline. Open a vid
 
 ## Features
 
-- **Browse** — an in-app browser; when you land on a video page a *Download audio* panel appears
+- **Browse** — an in-app browser; when you land on a video page a panel offers *Play now* and *Download*
+- **Play without downloading** — stream a video's audio straight away, with the screen off; it stays in your library so you can resume or download it later
 - **Add by link** — paste a link, or use Android's Share menu from another app
 - **Audio-only downloads** (M4A) that resume after a dropped connection, with an optional Wi-Fi-only mode
 - **Background playback** — notification, lock screen and headset controls
@@ -20,7 +21,7 @@ An Android app for listening to talks, lectures and podcasts offline. Open a vid
 - **Playlists**, favourites, *Most played* and *Continue listening*
 - **Playback speed** 0.75–2×, configurable skip buttons, sleep timer, queue
 
-Not included: streaming without downloading, importing whole playlists, cloud sync.
+Not included: importing whole playlists, cloud sync.
 
 ## Build
 

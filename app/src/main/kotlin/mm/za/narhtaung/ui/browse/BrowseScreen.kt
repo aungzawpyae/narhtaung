@@ -7,6 +7,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,7 +63,8 @@ import mm.za.narhtaung.ui.resolveErrorText
 @Composable
 fun BrowseScreen(onOpenSettings: () -> Unit) {
     val container = appContainer()
-    val viewModel = viewModel { BrowseViewModel(container.trackRepository) }
+    val viewModel = viewModel { BrowseViewModel(container.trackRepository, container.playbackController) }
+    val browseTitle = stringResource(R.string.browse_title)
     val panel by viewModel.panel.collectAsStateWithLifecycle()
 
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -132,7 +135,12 @@ fun BrowseScreen(onOpenSettings: () -> Unit) {
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .clip(RoundedCornerShape(12.dp)),
         )
-        VideoFoundPanel(panel, onDownload = viewModel::download, onRetry = viewModel::retry)
+        VideoFoundPanel(
+            panel = panel,
+            onPlayNow = { viewModel.playNow(it, browseTitle) },
+            onDownload = viewModel::download,
+            onRetry = viewModel::retry,
+        )
     }
 }
 
@@ -217,6 +225,7 @@ private fun WebPage(
 @Composable
 private fun VideoFoundPanel(
     panel: VideoPanel,
+    onPlayNow: (ResolvedAudio) -> Unit,
     onDownload: (ResolvedAudio) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -265,23 +274,47 @@ private fun VideoFoundPanel(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(
-                    onClick = { onDownload(panel.audio) },
-                    enabled = !panel.isInLibrary,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(48.dp),
-                ) {
-                    Icon(
-                        painterResource(if (panel.isInLibrary) R.drawable.ic_check else R.drawable.ic_download),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(
-                            if (panel.isInLibrary) R.string.browse_in_library else R.string.browse_download_audio,
-                        ),
-                        fontWeight = FontWeight.Bold,
-                    )
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { onPlayNow(panel.audio) },
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_play),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.browse_play_now),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
+                    Button(
+                        onClick = { onDownload(panel.audio) },
+                        enabled = !panel.isDownloadStarted,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) {
+                        Icon(
+                            painterResource(
+                                if (panel.isDownloadStarted) R.drawable.ic_check else R.drawable.ic_download,
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(
+                                if (panel.isDownloadStarted) R.string.browse_in_library else R.string.track_download,
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }

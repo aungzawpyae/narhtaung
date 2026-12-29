@@ -19,12 +19,13 @@ data class PlaylistUiState(
     /** Null for the auto playlists and while loading. */
     val playlist: Playlist? = null,
     val tracks: List<Track> = emptyList(),
-    /** Downloaded tracks that are not in this playlist yet. */
+    /** Library tracks that are not in this playlist yet. */
     val addableTracks: List<Track> = emptyList(),
     val otherPlaylists: List<PlaylistWithTracks> = emptyList(),
     val currentTrackId: String? = null,
 ) {
     val totalDurationMs: Long get() = tracks.sumOf { it.durationMs }
+    val isAllOffline: Boolean get() = tracks.isNotEmpty() && tracks.all { it.isDownloaded }
 }
 
 class PlaylistViewModel(
@@ -39,15 +40,15 @@ class PlaylistViewModel(
     val uiState: StateFlow<PlaylistUiState> = combine(
         playlistRepository.observePlaylist(playlistId),
         playlistRepository.observeTracks(playlistId),
-        trackRepository.readyTracks,
+        trackRepository.libraryTracks,
         playlistRepository.playlists,
         playbackController.state,
-    ) { playlist, tracks, readyTracks, playlists, playback ->
+    ) { playlist, tracks, libraryTracks, playlists, playback ->
         val idsInPlaylist = tracks.mapTo(HashSet()) { it.id }
         PlaylistUiState(
             playlist = playlist,
             tracks = tracks,
-            addableTracks = readyTracks.filter { it.id !in idsInPlaylist },
+            addableTracks = libraryTracks.filter { it.id !in idsInPlaylist },
             otherPlaylists = playlists.filter { it.playlist.id != playlistId },
             currentTrackId = playback.trackId,
         )

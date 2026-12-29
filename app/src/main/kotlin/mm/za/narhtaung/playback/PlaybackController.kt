@@ -175,10 +175,14 @@ class PlaybackController(
             .setMediaId(track.id)
             .setMediaMetadata(metadata)
             .setRequestMetadata(
-                MediaItem.RequestMetadata.Builder().setMediaUri(files.audioOf(track)?.let(Uri::fromFile)).build(),
+                MediaItem.RequestMetadata.Builder().setMediaUri(playbackUriOf(track)).build(),
             )
             .build()
     }
+
+    /** The downloaded file when there is one, otherwise a placeholder the service resolves to a stream. */
+    private fun playbackUriOf(track: Track): Uri =
+        files.audioOf(track)?.takeIf { track.isDownloaded }?.let(Uri::fromFile) ?: StreamUri.of(track.id)
 
     private companion object {
         const val POSITION_TICK_MS = 500L

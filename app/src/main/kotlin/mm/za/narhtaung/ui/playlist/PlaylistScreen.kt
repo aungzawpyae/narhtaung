@@ -43,7 +43,6 @@ import mm.za.narhtaung.R
 import mm.za.narhtaung.data.Playlist
 import mm.za.narhtaung.data.Track
 import mm.za.narhtaung.ui.appContainer
-import mm.za.narhtaung.ui.clockText
 import mm.za.narhtaung.ui.components.AddToPlaylistSheet
 import mm.za.narhtaung.ui.components.IconAction
 import mm.za.narhtaung.ui.components.IconTile
@@ -134,7 +133,7 @@ fun PlaylistScreen(playlistId: Long, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (state.isAllOffline) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 painterResource(R.drawable.ic_check),
                                 contentDescription = null,
@@ -199,7 +198,7 @@ fun PlaylistScreen(playlistId: Long, onBack: () -> Unit) {
             val isCurrent = track.id == state.currentTrackId
             MediaRow(
                 title = track.title,
-                subtitle = stringResource(R.string.dot_separated, track.channel, clockText(track.durationMs)),
+                subtitle = trackSubtitle(track),
                 onClick = { viewModel.play(title, track.id) },
                 isCurrent = isCurrent,
                 leading = { TrackNumber(index + 1, isCurrent) },
@@ -213,6 +212,7 @@ fun PlaylistScreen(playlistId: Long, onBack: () -> Unit) {
                             onRemove = { viewModel.removeTrack(track.id) },
                             onAddToOther = { trackForOtherPlaylist = track },
                             onDeleteDownload = { viewModel.deleteDownload(track.id) },
+                            isDownloaded = track.isDownloaded,
                         ),
                     )
                 },
@@ -326,6 +326,7 @@ private fun trackActions(
     onRemove: () -> Unit,
     onAddToOther: () -> Unit,
     onDeleteDownload: () -> Unit,
+    isDownloaded: Boolean,
 ): List<MenuAction> = buildList {
     if (isEditable) {
         if (index > 0) add(MenuAction(stringResource(R.string.track_move_up)) { onMove(index - 1) })
@@ -338,5 +339,10 @@ private fun trackActions(
             onAddToOther,
         ),
     )
-    add(MenuAction(stringResource(R.string.track_delete_download), onDeleteDownload))
+    add(
+        MenuAction(
+            stringResource(if (isDownloaded) R.string.track_delete_download else R.string.track_remove_from_library),
+            onDeleteDownload,
+        ),
+    )
 }

@@ -18,6 +18,7 @@ class TrackListsTest {
         channel = "",
         durationMs = 600_000,
         sourceUrl = "",
+        fileName = "$id.m4a",
         status = status,
         positionMs = positionMs,
         finished = finished,
@@ -34,8 +35,10 @@ class TrackListsTest {
             track("finished", finished = true, lastPlayedAt = 300),
             track("newer", positionMs = 9_000, lastPlayedAt = 200),
             track("stopped at the end", positionMs = 599_000, lastPlayedAt = 400),
+            track("downloading", positionMs = 9_000, lastPlayedAt = 500, status = TrackStatus.DOWNLOADING),
+            track("streamed", positionMs = 9_000, lastPlayedAt = 50, status = TrackStatus.STREAM),
         )
-        assertEquals(listOf("newer", "older"), tracks.continueListening().map { it.id })
+        assertEquals(listOf("newer", "older", "streamed"), tracks.continueListening().map { it.id })
     }
 
     @Test
