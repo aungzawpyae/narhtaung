@@ -43,17 +43,19 @@ class PlayQueueTest {
     }
 
     @Test
-    fun `leaves out tracks that are still downloading`() {
-        val mixed = listOf(track("a"), track("b", TrackStatus.DOWNLOADING), track("c"))
+    fun `tracks that are not downloaded stay in the queue, because they stream`() {
+        val mixed = listOf(track("a"), track("b", TrackStatus.DOWNLOADING), track("c", TrackStatus.STREAM))
         val queue = buildQueue(mixed, startTrackId = "c")
-        assertEquals(listOf("a", "c"), queue.tracks.map { it.id })
-        assertEquals(1, queue.startIndex)
+        assertEquals(listOf("a", "b", "c"), queue.tracks.map { it.id })
+        assertEquals(2, queue.startIndex)
     }
 
     @Test
-    fun `keeps tracks that are streamed instead of downloaded`() {
-        val mixed = listOf(track("a"), track("b", TrackStatus.STREAM), track("c", TrackStatus.FAILED))
-        assertEquals(listOf("a", "b"), buildQueue(mixed).tracks.map { it.id })
+    fun `restarting a queue keeps the track that was playing`() {
+        val queue = buildQueue(tracks, startTrackId = "b")
+        assertEquals(3, queue.startingAt("d").startIndex)
+        assertEquals(1, queue.startingAt("gone").startIndex)
+        assertEquals(1, queue.startingAt(null).startIndex)
     }
 
     @Test

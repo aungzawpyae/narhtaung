@@ -44,6 +44,7 @@ import mm.za.narhtaung.data.Track
 import mm.za.narhtaung.playback.PlaybackState
 import mm.za.narhtaung.ui.clockText
 import mm.za.narhtaung.ui.components.AddToPlaylistSheet
+import mm.za.narhtaung.ui.components.DownloadButton
 import mm.za.narhtaung.ui.components.FavouriteButton
 import mm.za.narhtaung.ui.components.IconAction
 import mm.za.narhtaung.ui.components.MediaRow
@@ -109,6 +110,7 @@ fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit) {
                 )
             }
             FavouriteButton(track.isFavourite, { viewModel.toggleFavourite(track.id) })
+            DownloadButton(track, { viewModel.download(track.id) })
             Surface(
                 onClick = { openSheet = PlayerSheet.ADD_TO_PLAYLIST },
                 shape = CircleShape,

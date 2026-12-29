@@ -3,6 +3,7 @@ package mm.za.narhtaung.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import mm.za.narhtaung.download.DownloadScheduler
+import mm.za.narhtaung.download.ThumbnailStore
 import mm.za.narhtaung.extract.Extractor
 import mm.za.narhtaung.extract.ResolveError
 import mm.za.narhtaung.extract.ResolveException
@@ -13,6 +14,7 @@ class TrackRepository(
     private val extractor: Extractor,
     private val downloadScheduler: DownloadScheduler,
     private val settingsStore: SettingsStore,
+    private val thumbnailStore: ThumbnailStore,
     val files: AudioFiles,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -21,10 +23,9 @@ class TrackRepository(
     /** Downloaded tracks only. */
     val readyTracks: Flow<List<Track>> = trackDao.observeReady()
 
-    /** Downloaded tracks plus the ones kept for streaming. */
+    /** Every track, downloaded or not — all of them can be played. */
     val libraryTracks: Flow<List<Track>> = trackDao.observeLibrary()
     val downloadingTracks: Flow<List<Track>> = trackDao.observeDownloading()
-    val allTracks: Flow<List<Track>> = trackDao.observeAll()
 
     fun observe(trackId: String): Flow<Track?> = trackDao.observe(trackId)
 
@@ -53,6 +54,13 @@ class TrackRepository(
         streamUrls.put(resolved.id, resolved.audioUrl)
         trackDao.insert(resolved.toTrack(TrackStatus.STREAM))
         return checkNotNull(trackDao.find(resolved.id))
+    }
+
+    /** Fetches the cover picture of a track that has none yet. Safe to call for any track. */
+    suspend fun saveThumbnail(resolved: ResolvedAudio) {
+        val url = resolved.thumbnailUrl ?: return
+        if (trackDao.find(resolved.id)?.thumbName != null) return
+        thumbnailStore.save(resolved.id, url)?.let { trackDao.updateThumbnail(resolved.id, it) }
     }
 
     /**

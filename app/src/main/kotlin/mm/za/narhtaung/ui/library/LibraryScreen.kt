@@ -42,6 +42,7 @@ import mm.za.narhtaung.extract.ResolveError
 import mm.za.narhtaung.ui.appContainer
 import mm.za.narhtaung.ui.components.AddToPlaylistSheet
 import mm.za.narhtaung.ui.components.AzChip
+import mm.za.narhtaung.ui.components.DownloadButton
 import mm.za.narhtaung.ui.components.IconAction
 import mm.za.narhtaung.ui.components.IconTile
 import mm.za.narhtaung.ui.components.MediaRow
@@ -322,11 +323,9 @@ private fun LazyListScope.trackRows(
             isCurrent = track.id == state.currentTrackId,
             leading = { TrackArtwork(track, Modifier.size(44.dp)) },
             trailing = {
+                if (!track.isDownloaded) DownloadButton(track, { onDownload(track) })
                 OverflowMenu(
                     buildList {
-                        if (!track.isDownloaded) {
-                            add(MenuAction(stringResource(R.string.track_download)) { onDownload(track) })
-                        }
                         add(MenuAction(stringResource(R.string.track_add_to_playlist)) { onAddToPlaylist(track) })
                         add(
                             MenuAction(

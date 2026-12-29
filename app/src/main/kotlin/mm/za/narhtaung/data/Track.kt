@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 enum class TrackStatus {
-    /** In the library but not downloaded: it plays over the network. */
+    /** In the library with no download asked for: it plays over the network. */
     STREAM,
     QUEUED,
     DOWNLOADING,
@@ -46,12 +46,12 @@ data class Track(
             !finished && it >= MIN_RESUME_MS && it < durationMs - END_MARGIN_MS
         }
 
-    /** Downloaded, or streamable. Tracks that are mid-download are not playable yet. */
-    val isPlayable: Boolean
-        get() = status == TrackStatus.STREAM || (status == TrackStatus.READY && fileName != null)
-
+    /** Every track can be played: from its file once downloaded, over the network until then. */
     val isDownloaded: Boolean
-        get() = status == TrackStatus.READY
+        get() = status == TrackStatus.READY && fileName != null
+
+    val isDownloading: Boolean
+        get() = status == TrackStatus.QUEUED || status == TrackStatus.DOWNLOADING
 
     val remainingMs: Long
         get() = (durationMs - positionMs).coerceAtLeast(0)

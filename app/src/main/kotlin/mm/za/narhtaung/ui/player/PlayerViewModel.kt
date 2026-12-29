@@ -30,8 +30,7 @@ class PlayerViewModel(
 ) : ViewModel() {
     val uiState: StateFlow<PlayerUiState> = combine(
         playbackController.state,
-        // Every track, so that one that starts downloading mid-play does not vanish from the player.
-        trackRepository.allTracks,
+        trackRepository.libraryTracks,
         playbackController.queueTitle,
         playbackController.sleepTimerEndsAt,
     ) { playback, tracks, queueTitle, sleepTimerEndsAt ->
@@ -62,6 +61,10 @@ class PlayerViewModel(
 
     fun setSpeed(speed: Float) = playbackController.setSpeed(speed)
     fun setSleepTimer(minutes: Int?) = playbackController.setSleepTimer(minutes)
+
+    fun download(trackId: String) {
+        viewModelScope.launch { trackRepository.queueDownload(trackId) }
+    }
 
     fun toggleFavourite(trackId: String) {
         viewModelScope.launch { trackRepository.toggleFavourite(trackId) }

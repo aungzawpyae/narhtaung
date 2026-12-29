@@ -15,6 +15,7 @@ import mm.za.narhtaung.data.Settings
 import mm.za.narhtaung.data.SettingsStore
 import mm.za.narhtaung.data.TrackRepository
 import mm.za.narhtaung.download.AudioDownloader
+import mm.za.narhtaung.download.ThumbnailStore
 import mm.za.narhtaung.download.WorkManagerDownloadScheduler
 import mm.za.narhtaung.extract.Extractor
 import mm.za.narhtaung.extract.NewPipeExtractorImpl
@@ -41,12 +42,14 @@ class AppContainer(context: Context) {
     val settings: StateFlow<Settings> = settingsStore.settings.stateIn(appScope, SharingStarted.Eagerly, Settings())
     val extractor: Extractor = NewPipeExtractorImpl(httpClient)
     val audioDownloader = AudioDownloader(httpClient)
+    val thumbnailStore = ThumbnailStore(httpClient, audioFiles)
 
     val trackRepository = TrackRepository(
         trackDao = database.trackDao(),
         extractor = extractor,
         downloadScheduler = WorkManagerDownloadScheduler(context),
         settingsStore = settingsStore,
+        thumbnailStore = thumbnailStore,
         files = audioFiles,
     )
     val playlistRepository = PlaylistRepository(database.playlistDao(), database.trackDao())

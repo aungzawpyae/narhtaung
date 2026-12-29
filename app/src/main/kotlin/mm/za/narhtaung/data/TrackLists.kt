@@ -2,7 +2,7 @@ package mm.za.narhtaung.data
 
 /** Unfinished tracks, most recently played first. */
 fun List<Track>.continueListening(): List<Track> =
-    filter { it.isPlayable && it.resumePositionMs != null }
+    filter { it.resumePositionMs != null }
         .sortedByDescending { it.lastPlayedAt ?: 0L }
 
 /** Only this phone's listening counts — tracks never played are left out. */

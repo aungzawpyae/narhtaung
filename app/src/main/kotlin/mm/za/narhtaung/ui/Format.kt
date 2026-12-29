@@ -8,7 +8,6 @@ import mm.za.narhtaung.AppContainer
 import mm.za.narhtaung.NarHtaungApp
 import mm.za.narhtaung.R
 import mm.za.narhtaung.data.Track
-import mm.za.narhtaung.data.TrackStatus
 import mm.za.narhtaung.extract.ResolveError
 import java.util.Locale
 
@@ -52,15 +51,16 @@ fun sizeText(bytes: Long): String {
 @Composable
 fun trackCountText(count: Int): String = pluralStringResource(R.plurals.track_count, count, count)
 
-/** "Channel · 54 min", with "· Not downloaded" for tracks that play over the network. */
+/** "Channel · 54 min", plus "· Not downloaded" or "· Downloading" until the track is on the phone. */
 @Composable
 fun trackSubtitle(track: Track): String {
     val details = stringResource(R.string.dot_separated, track.channel, durationText(track.durationMs))
-    return if (track.status == TrackStatus.STREAM) {
-        stringResource(R.string.dot_separated, details, stringResource(R.string.track_not_downloaded))
-    } else {
-        details
+    val downloadNote = when {
+        track.isDownloaded -> return details
+        track.isDownloading -> R.string.track_downloading
+        else -> R.string.track_not_downloaded
     }
+    return stringResource(R.string.dot_separated, details, stringResource(downloadNote))
 }
 
 @Composable

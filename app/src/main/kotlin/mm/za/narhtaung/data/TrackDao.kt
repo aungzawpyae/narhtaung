@@ -11,15 +11,12 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE status = 'READY' ORDER BY addedAt DESC")
     fun observeReady(): Flow<List<Track>>
 
-    /** Everything that can be played: downloaded tracks and stream-only ones. */
-    @Query("SELECT * FROM tracks WHERE status IN ('READY', 'STREAM') ORDER BY addedAt DESC")
+    /** The whole library, newest first. Tracks without a finished download play over the network. */
+    @Query("SELECT * FROM tracks ORDER BY addedAt DESC")
     fun observeLibrary(): Flow<List<Track>>
 
     @Query("SELECT * FROM tracks WHERE status IN ('QUEUED', 'DOWNLOADING', 'FAILED') ORDER BY addedAt ASC")
     fun observeDownloading(): Flow<List<Track>>
-
-    @Query("SELECT * FROM tracks")
-    fun observeAll(): Flow<List<Track>>
 
     @Query("SELECT * FROM tracks WHERE id = :id")
     fun observe(id: String): Flow<Track?>
@@ -41,6 +38,9 @@ interface TrackDao {
             "sizeBytes = :sizeBytes, downloadedBytes = :sizeBytes WHERE id = :id",
     )
     suspend fun markReady(id: String, fileName: String, thumbName: String?, sizeBytes: Long)
+
+    @Query("UPDATE tracks SET thumbName = :thumbName WHERE id = :id")
+    suspend fun updateThumbnail(id: String, thumbName: String)
 
     @Query("UPDATE tracks SET positionMs = :positionMs, finished = 0, lastPlayedAt = :playedAt WHERE id = :id")
     suspend fun updatePosition(id: String, positionMs: Long, playedAt: Long)

@@ -18,8 +18,6 @@ import mm.za.narhtaung.data.Track
 import mm.za.narhtaung.data.TrackStatus
 import mm.za.narhtaung.extract.ResolveError
 import mm.za.narhtaung.extract.ResolveException
-import okhttp3.Request
-import java.io.File
 import java.io.IOException
 
 /** Downloads one track's audio. Network failures are retried by WorkManager and resume from the partial file. */
@@ -42,9 +40,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 trackDao.updateProgress(trackId, downloaded, total.coerceAtLeast(downloaded))
             }
             if (!partial.renameTo(files.audio(trackId))) throw IOException("Could not move the finished file")
-            val thumbName = resolved.thumbnailUrl
-                ?.takeIf { saveThumbnail(it, files.thumb(trackId)) }
-                ?.let { files.thumbName(trackId) }
+            val thumbName = track.thumbName
+                ?: resolved.thumbnailUrl?.let { container.thumbnailStore.save(trackId, it) }
             trackDao.markReady(trackId, files.audioName(trackId), thumbName, totalBytes)
             Result.success()
         } catch (e: ResolveException) {
@@ -63,19 +60,6 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private suspend fun fail(trackId: String, error: ResolveError): Result {
         container.database.trackDao().updateStatus(trackId, TrackStatus.FAILED, error.name)
         return Result.failure()
-    }
-
-    /** The audio is what matters; a missing thumbnail only means a placeholder cover. */
-    private fun saveThumbnail(url: String, target: File): Boolean = try {
-        target.parentFile?.mkdirs()
-        container.httpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) return false
-            target.outputStream().use { response.body.byteStream().copyTo(it) }
-        }
-        true
-    } catch (e: IOException) {
-        target.delete()
-        false
     }
 
     private suspend fun showForegroundNotification(track: Track) {

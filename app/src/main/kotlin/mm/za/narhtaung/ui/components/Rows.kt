@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mm.za.narhtaung.R
 import mm.za.narhtaung.data.Track
+import mm.za.narhtaung.data.TrackStatus
 
 /** Pill-shaped filter chip: amber when selected, outlined otherwise. */
 @Composable
@@ -140,6 +142,42 @@ fun FavouriteButton(isFavourite: Boolean, onToggle: () -> Unit, modifier: Modifi
             tint = if (isFavourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+/**
+ * Download control for one track: a download arrow while it only streams, a progress ring while it
+ * is downloading, and a tick once it is on the phone.
+ */
+@Composable
+fun DownloadButton(track: Track, onDownload: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        when {
+            track.isDownloaded -> Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = stringResource(R.string.browse_in_library),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            track.isDownloading -> if (track.status == TrackStatus.DOWNLOADING && track.sizeBytes > 0) {
+                CircularProgressIndicator(
+                    progress = { track.downloadedBytes.toFloat() / track.sizeBytes },
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    trackColor = MaterialTheme.colorScheme.outline,
+                )
+            } else {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+            else -> IconButton(onClick = onDownload) {
+                Icon(
+                    painterResource(R.drawable.ic_download),
+                    contentDescription = stringResource(R.string.track_download),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }
 

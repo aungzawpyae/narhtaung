@@ -3,11 +3,17 @@ package mm.za.narhtaung.playback
 import mm.za.narhtaung.data.Track
 import kotlin.random.Random
 
-data class PlayQueue(val tracks: List<Track>, val startIndex: Int)
+data class PlayQueue(val tracks: List<Track>, val startIndex: Int) {
+    /** The same queue, starting at [trackId] when it is in it. */
+    fun startingAt(trackId: String?): PlayQueue {
+        val index = tracks.indexOfFirst { it.id == trackId }
+        return if (index >= 0) copy(startIndex = index) else this
+    }
+}
 
 /**
  * Builds the queue for "play this list". Shuffling reorders only the queue — the playlist keeps its
- * order — and keeps the tapped track first. Tracks that are still downloading are left out.
+ * order — and keeps the tapped track first.
  */
 fun buildQueue(
     tracks: List<Track>,
@@ -15,12 +21,11 @@ fun buildQueue(
     isShuffled: Boolean = false,
     random: Random = Random,
 ): PlayQueue {
-    val playable = tracks.filter { it.isPlayable }
     if (!isShuffled) {
-        return PlayQueue(playable, playable.indexOfFirst { it.id == startTrackId }.coerceAtLeast(0))
+        return PlayQueue(tracks, tracks.indexOfFirst { it.id == startTrackId }.coerceAtLeast(0))
     }
-    val first = playable.firstOrNull { it.id == startTrackId }
-    val rest = playable.filter { it !== first }.shuffled(random)
+    val first = tracks.firstOrNull { it.id == startTrackId }
+    val rest = tracks.filter { it !== first }.shuffled(random)
     return PlayQueue(listOfNotNull(first) + rest, 0)
 }
 

@@ -66,6 +66,7 @@
     <string name="track_download">Download</string>
     <string name="track_remove_from_library">Remove from library</string>
     <string name="track_not_downloaded">Not downloaded</string>
+    <string name="track_downloading">Downloading</string>
     <string name="add_to_playlist_empty">You have no playlists yet.</string>
 
     <!-- Library -->

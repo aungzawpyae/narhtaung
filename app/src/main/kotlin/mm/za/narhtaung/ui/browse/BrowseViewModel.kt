@@ -61,9 +61,8 @@ class BrowseViewModel(
     fun playNow(audio: ResolvedAudio, sourceTitle: String) {
         viewModelScope.launch {
             val track = trackRepository.addForStreaming(audio)
-            // A track whose download has not finished yet is streamed for now.
-            val playable = if (track.isPlayable) track else track.copy(status = TrackStatus.STREAM)
-            playbackController.play(buildQueue(listOf(playable)), sourceTitle)
+            playbackController.play(buildQueue(listOf(track)), sourceTitle)
+            trackRepository.saveThumbnail(audio)
         }
     }
 

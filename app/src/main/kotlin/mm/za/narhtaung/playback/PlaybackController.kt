@@ -48,6 +48,9 @@ class PlaybackController(
     private val pendingCommands = mutableListOf<(MediaController) -> Unit>()
     private var sleepJob: Job? = null
 
+    /** The queue last sent to the service, kept so playback can be restarted after the service stops. */
+    private var lastQueue: PlayQueue? = null
+
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
@@ -74,7 +77,16 @@ class PlaybackController(
         if (controller != null || isConnecting) return
         isConnecting = true
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val future = MediaController.Builder(context, token).buildAsync()
+        val future = MediaController.Builder(context, token)
+            .setListener(object : MediaController.Listener {
+                // The service stops itself after a while paused. Drop the dead handle so that the
+                // next command reconnects instead of being sent nowhere.
+                override fun onDisconnected(disconnected: MediaController) {
+                    if (controller === disconnected) controller = null
+                    _state.update { it.copy(isPlaying = false) }
+                }
+            })
+            .buildAsync()
         future.addListener(
             {
                 isConnecting = false
@@ -99,14 +111,29 @@ class PlaybackController(
     fun play(queue: PlayQueue, sourceTitle: String?) {
         if (queue.tracks.isEmpty()) return
         _queueTitle.value = sourceTitle
-        withController {
-            it.setMediaItems(queue.tracks.map(::mediaItemOf), queue.startIndex, C.TIME_UNSET)
-            it.prepare()
-            it.play()
+        lastQueue = queue
+        withController { start(it, queue) }
+    }
+
+    fun togglePlay() = withController {
+        when {
+            it.isPlaying -> it.pause()
+            // A restarted service has an empty player: load what was playing before, at the same track.
+            it.mediaItemCount == 0 -> lastQueue?.let { queue -> start(it, queue.startingAt(state.value.trackId)) }
+            else -> {
+                // After an error the player sits idle and has to be prepared again before it plays.
+                if (it.playbackState == Player.STATE_IDLE) it.prepare()
+                if (it.playbackState == Player.STATE_ENDED) it.seekToDefaultPosition()
+                it.play()
+            }
         }
     }
 
-    fun togglePlay() = withController { if (it.isPlaying) it.pause() else it.play() }
+    private fun start(player: MediaController, queue: PlayQueue) {
+        player.setMediaItems(queue.tracks.map(::mediaItemOf), queue.startIndex, C.TIME_UNSET)
+        player.prepare()
+        player.play()
+    }
 
     fun seekTo(positionMs: Long) = withController {
         it.seekTo(positionMs)
@@ -154,6 +181,11 @@ class PlaybackController(
     }
 
     private fun publish(player: Player) {
+        // A freshly restarted service reports an empty player; keep showing the last track until it is reloaded.
+        if (player.mediaItemCount == 0 && lastQueue != null) {
+            _state.update { it.copy(isPlaying = false) }
+            return
+        }
         _state.value = PlaybackState(
             trackId = player.currentMediaItem?.mediaId,
             isPlaying = player.isPlaying,
