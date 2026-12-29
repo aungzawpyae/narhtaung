@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="112" alt="Nar Htaung logo"></p>
+
 # Nar Htaung (နားထောင်)
 
 An Android app for listening to talks, lectures and podcasts offline. Open a video page in the built-in browser, save its **audio only**, and listen later with the screen off.

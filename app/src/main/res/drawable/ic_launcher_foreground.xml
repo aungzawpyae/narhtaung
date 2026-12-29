@@ -1,12 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Headphones around a waveform. Scaled to stay inside the adaptive icon's 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M36,48v12M45,40v28M54,32v44M63,42v24M72,49v10"
-        android:strokeColor="#FF1A1204"
-        android:strokeWidth="5"
-        android:strokeLineCap="round" />
+    <group
+        android:pivotX="54"
+        android:pivotY="53"
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateY="2">
+        <!-- Headband -->
+        <path
+            android:pathData="M30,56V52A24,24 0 0 1 78,52V56"
+            android:strokeColor="#FF15100A"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round" />
+        <!-- Ear cups -->
+        <path
+            android:pathData="M30,60V74M78,60V74"
+            android:strokeColor="#FF15100A"
+            android:strokeWidth="11"
+            android:strokeLineCap="round" />
+        <!-- Waveform -->
+        <path
+            android:pathData="M45,62V72M54,54V80M63,62V72"
+            android:strokeColor="#FF15100A"
+            android:strokeWidth="5.5"
+            android:strokeLineCap="round" />
+    </group>
 </vector>
