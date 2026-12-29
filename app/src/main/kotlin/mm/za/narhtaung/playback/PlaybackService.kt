@@ -1,0 +1,147 @@
+package mm.za.narhtaung.playback
+
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import mm.za.narhtaung.NarHtaungApp
+import mm.za.narhtaung.MainActivity
+
+/** Background audio: owns the player, the media notification, and saving where each track stopped. */
+@OptIn(UnstableApi::class) // wake mode and discontinuity details are not in media3's stable surface yet
+class PlaybackService : MediaSessionService() {
+    private val scope = MainScope()
+    private val trackRepository get() = (application as NarHtaungApp).container.trackRepository
+    private var session: MediaSession? = null
+    private lateinit var player: ExoPlayer
+
+    /** The track already counted towards playCount during this play-through. */
+    private var countedTrackId: String? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val settings = (application as NarHtaungApp).container.settings.value
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+        player.setPlaybackSpeed(settings.playbackSpeed)
+        player.addListener(progressListener)
+
+        val openApp = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        session = MediaSession.Builder(this, player)
+            .setCallback(sessionCallback)
+            .setSessionActivity(openApp)
+            .build()
+
+        scope.launch {
+            while (isActive) {
+                delay(SAVE_INTERVAL_MS)
+                if (player.isPlaying) saveProgress()
+            }
+        }
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    override fun onDestroy() {
+        session?.release()
+        session = null
+        player.release()
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun saveProgress() {
+        val trackId = player.currentMediaItem?.mediaId ?: return
+        val positionMs = player.currentPosition
+        val durationMs = player.duration
+        scope.launch {
+            trackRepository.savePosition(trackId, positionMs)
+            if (countedTrackId != trackId && PositionRules.countsAsPlay(positionMs, durationMs)) {
+                countedTrackId = trackId
+                trackRepository.countPlay(trackId)
+            }
+        }
+    }
+
+    private val progressListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (!isPlaying && player.playbackState != Player.STATE_ENDED) saveProgress()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState != Player.STATE_ENDED) return
+            val trackId = player.currentMediaItem?.mediaId ?: return
+            scope.launch { trackRepository.markFinished(trackId) }
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            val previousId = oldPosition.mediaItem?.mediaId ?: return
+            if (previousId == newPosition.mediaItem?.mediaId) return
+            scope.launch {
+                if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                    trackRepository.markFinished(previousId)
+                } else {
+                    // Skipped away, or the queue was replaced: remember where the old track stopped.
+                    trackRepository.savePosition(previousId, oldPosition.positionMs)
+                }
+            }
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val trackId = mediaItem?.mediaId ?: return
+            countedTrackId = null
+            scope.launch {
+                val track = trackRepository.find(trackId) ?: return@launch
+                val resumeMs = track.resumePositionMs ?: return@launch
+                val isStillAtStart = player.currentMediaItem?.mediaId == trackId &&
+                    player.currentPosition < RESUME_WINDOW_MS
+                if (isStillAtStart) player.seekTo(resumeMs)
+            }
+        }
+    }
+
+    private val sessionCallback = object : MediaSession.Callback {
+        /** Controllers cannot send playable URIs across the session; they arrive in requestMetadata. */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> = Futures.immediateFuture(
+            mediaItems.map { it.buildUpon().setUri(it.requestMetadata.mediaUri).build() },
+        )
+    }
+
+    private companion object {
+        const val SAVE_INTERVAL_MS = 5_000L
+        const val RESUME_WINDOW_MS = 2_000L
+    }
+}
